@@ -280,12 +280,15 @@ const viewer=document.createElement('dialog');
 viewer.style.cssText='max-width:96vw;max-height:96vh;width:fit-content;background:#111;color:white;border:0;border-radius:12px;padding:12px;';
 viewer.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px"><button type="button" data-close>إغلاق ×</button><button type="button" data-zoom>تكبير +</button></div><div style="overflow:auto;max-width:90vw;max-height:78vh"><img alt="صورة مكبرة" style="display:block;max-width:90vw;max-height:78vh;object-fit:contain;margin:auto"></div>';
 document.body.append(viewer);
-const big=viewer.querySelector('img');let zoomed=false;
+const big=viewer.querySelector('img');let zoom=1;
+function applyZoom(value){zoom=Math.max(1,Math.min(5,value));big.style.maxWidth=zoom===1?'90vw':'none';big.style.maxHeight=zoom===1?'78vh':'none';big.style.width=zoom===1?'auto':Math.min(big.naturalWidth||innerWidth,innerWidth*.9,innerHeight*.78*(big.naturalWidth||1)/(big.naturalHeight||1))*zoom+'px';viewer.querySelector('[data-zoom]').textContent='تكبير +';}
 viewer.querySelector('[data-close]').onclick=()=>viewer.close();
-viewer.querySelector('[data-zoom]').onclick=()=>{zoomed=!zoomed;big.style.maxWidth=zoomed?'none':'90vw';big.style.maxHeight=zoomed?'none':'78vh';big.style.width=zoomed?'180vw':'auto';viewer.querySelector('[data-zoom]').textContent=zoomed?'تصغير −':'تكبير +';};
+viewer.querySelector('[data-zoom]').onclick=()=>applyZoom(zoom+.25);
+const minus=document.createElement('button');minus.type='button';minus.textContent='تصغير −';minus.onclick=()=>applyZoom(zoom-.25);viewer.querySelector('[data-zoom]').after(minus);
+viewer.addEventListener('wheel',e=>{e.preventDefault();applyZoom(zoom+(e.deltaY<0?.15:-.15));},{passive:false});
 viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close();});
 viewer.addEventListener('close',()=>{lastGalleryAction=Date.now();});
-track.addEventListener('click',e=>{if(e.target.tagName!=='IMG'||Date.now()<suppressClick)return;big.src=e.target.src;zoomed=false;big.style.maxWidth='90vw';big.style.maxHeight='78vh';big.style.width='auto';viewer.querySelector('[data-zoom]').textContent='تكبير +';viewer.showModal();});
+track.addEventListener('click',e=>{if(e.target.tagName!=='IMG'||Date.now()<suppressClick)return;big.src=e.target.src;applyZoom(1);viewer.showModal();});
 setInterval(()=>{if(document.hidden||viewer.open||drag||Date.now()-lastGalleryAction<6000||Array.from(track.querySelectorAll('video')).some(v=>!v.paused&&!v.ended))return;galleryStep(1,false);},4000);
 async function compressPhoto(file){
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20000000)throw Error('اختر صورة JPG أو PNG أو WebP أقل من 20 MB');
