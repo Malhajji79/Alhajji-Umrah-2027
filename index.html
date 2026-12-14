@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>العمرة الرجبية - مجلس عائلة الحاجي</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Changa:wght@200..800&amp;family=Zain:ital,wght@0,200;0,300;0,400;0,700;0,800;0,900;1,300;1,400&amp;display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <main dir="rtl">
+        <header class="poster-header" aria-label="إعلان الرجبيون - العمرة الرجبية 2027، مجلس عائلة الحاجي">
+          <h1 class="poster-title">العمرة الرجبية ١٤٤٨هـ – مجلس عائلة الحاجي</h1>
+        </header>
+
+        <section class="facts">
+          <div>موعد الرحلة<strong>٧ يناير ٢٠٢٧</strong></div>
+          <div>رسوم الفرد<strong id="fee">٥٠٠ ريال</strong></div>
+          <div>القائمة الأساسية<strong id="count">٠ / ٣٥</strong></div>
+          <div>الاحتياط<strong id="wait">٠ / ٥</strong></div>
+        </section>
+        <section>
+          <h2 id="status">التسجيل</h2>
+          <div class="deadline-panel"><p class="deadline-label">آخر موعد للتسجيل</p><p class="deadline-date">٢١ ديسمبر ٢٠٢٦ • ١١:٥٩ مساءً</p><p class="deadline-zone">بتوقيت السعودية</p><p class="deadline-label">الوقت المتبقي</p><div id="timer" role="timer"></div></div>
+          <form id="reg">
+            <div id="names">
+              <div class="person"><input class="person-name" required placeholder="الاسم الرباعي كما في بطاقة الأحوال" maxlength="100" /><input class="national-id" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="رقم بطاقة الأحوال (10 أرقام)" /></div>
+            </div>
+            <input id="phone" required type="tel" pattern="05[0-9]{8}" placeholder="05XXXXXXXX" aria-label="رقم الجوال" />
+            <div><button type="button" id="more" class="outline">+ إضافة معتمر آخر</button></div>
+            <p>ستظهر الأسماء وحالة السداد للجميع، ورقم الجوال ورقم الهوية للإدارة فقط.</p>
+            <p id="total"></p>
+            <button id="submit">تأكيد التسجيل</button>
+          </form>
+          <p id="msg" role="status"></p>
+        </section>
+        <section>
+          <h2>القائمة الأساسية</h2>
+          <div id="mainlist"></div>
+        </section>
+        <section>
+          <h2>قائمة الاحتياط</h2>
+          <div id="waiting"></div>
+        </section>
+        <section>
+          <button id="login" class="outline">دخول الإدارة</button
+          ><button id="logout" hidden>خروج</button>
+          <div id="admin" hidden></div>
+        </section>
+        <section id="gallery" hidden><h2>صور وفيديوهات رحلات العمرة</h2><div class="gallery-nav"><button id="gallery-prev" aria-label="الصورة السابقة">‹</button><button id="gallery-next" aria-label="الصورة التالية">›</button></div><div id="gallery-track" tabindex="0"></div></section>
+        <footer>جميع الحقوق محفوظة لمجلس عائلة الحاجي © 2026</footer>
+      </main>
+    </div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
