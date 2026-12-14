@@ -260,20 +260,20 @@ async function galleryRefresh(){
  el('gallery').hidden=!galleryItems.length;
  const track=el('gallery-track'); track.replaceChildren();
  for(const item of galleryItems){track.append(galleryMedia(item));}
- if(admin) galleryAdmin();
+ slideIndex=0; galleryStep(0,false); if(admin) galleryAdmin();
 }
 const track=el('gallery-track');
 let lastGalleryAction=0, drag=null, suppressClick=0;
-function galleryIndex(){const rect=track.getBoundingClientRect();return Array.from(track.children).reduce((best,node,i,arr)=>Math.abs(node.getBoundingClientRect().right-rect.right)<Math.abs(arr[best].getBoundingClientRect().right-rect.right)?i:best,0);}
-function galleryStep(delta,manual=true){if(manual)lastGalleryAction=Date.now();const n=track.children.length;if(n<2)return;const target=track.children[(galleryIndex()+delta+n)%n];track.scrollBy({left:target.getBoundingClientRect().right-track.getBoundingClientRect().right,behavior:'smooth'});}
+let slideIndex=0;
+function galleryStep(delta,manual=true){if(manual)lastGalleryAction=Date.now();const n=track.children.length;if(!n)return;slideIndex=(slideIndex+delta+n)%n;Array.from(track.children).forEach((node,i)=>{node.style.display=i===slideIndex?'block':'none';if(i!==slideIndex&&node.tagName==='VIDEO')node.pause();});}
 el('gallery-prev').onclick=()=>galleryStep(-1);
 el('gallery-next').onclick=()=>galleryStep(1);
-track.style.cursor='grab';
+track.style.cursor='grab';track.style.display='block';track.style.overflow='hidden';track.style.touchAction='pan-y';
 track.addEventListener('dragstart',e=>e.preventDefault());
 track.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||e.target.closest('video'))return;drag={x:e.clientX,left:track.scrollLeft,moved:false};});
-window.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>6)drag.moved=true;if(drag.moved){track.style.scrollSnapType='none';track.scrollLeft=drag.left-dx;lastGalleryAction=Date.now();}});
-window.addEventListener('pointerup',()=>{if(!drag)return;if(drag.moved){suppressClick=Date.now()+400;track.style.scrollSnapType='';galleryStep(0);}drag=null;});
-track.addEventListener('touchstart',()=>{lastGalleryAction=Date.now();},{passive:true});
+window.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;drag.dx=dx;if(Math.abs(dx)>6)drag.moved=true;if(drag.moved){track.style.scrollSnapType='none';lastGalleryAction=Date.now();}});
+window.addEventListener('pointerup',()=>{if(!drag)return;if(drag.moved){suppressClick=Date.now()+400;track.style.scrollSnapType='';galleryStep(drag.dx>0?1:-1);}drag=null;});
+let touchX=0;track.addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX;lastGalleryAction=Date.now();},{passive:true});track.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-touchX;if(Math.abs(dx)>35){suppressClick=Date.now()+400;galleryStep(dx>0?1:-1);}},{passive:true});
 track.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>0||e.shiftKey){lastGalleryAction=Date.now();}},{passive:true});
 track.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();galleryStep(e.key==='ArrowLeft'?1:-1);}});
 const viewer=document.createElement('dialog');
