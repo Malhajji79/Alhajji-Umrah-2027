@@ -1,0 +1,178 @@
+
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: #f4f6ed;
+  color: #234500;
+  font-family: 'Zain', Tahoma, Arial, sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+}
+main {
+  max-width: 850px;
+  margin: auto;
+  padding: 16px;
+}
+header {
+  text-align: center;
+  background: linear-gradient(135deg, #fff, #eef5db);
+  border: 1px solid #d4c26b;
+  border-radius: 24px;
+  padding: 24px;
+}
+header img {
+  width: 105px;
+  height: auto;
+}
+header.poster-header {
+  padding: 0;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  background: #063d2b url('../resources/umrah-banner.webp') center / contain no-repeat;
+  border: 1px solid #d4b45c;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.poster-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+h1, h2, h3, strong, button, th {
+  font-family: 'Changa', Tahoma, Arial, sans-serif;
+  font-weight: 600;
+}
+input, label, td, footer {
+  font-family: 'Zain', Tahoma, Arial, sans-serif;
+}
+h1 {
+  font-size: clamp(24px, 5vw, 38px);
+  margin: 12px 0;
+}
+h2 {
+  font-size: 21px;
+}
+section {
+  background: white;
+  border: 1px solid #dce5cf;
+  border-radius: 18px;
+  padding: 18px;
+  margin-top: 16px;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  text-align: center;
+}
+strong {
+  display: block;
+  font-size: 23px;
+  margin-top: 8px;
+}
+input:not([type='checkbox']) {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #b6c6a1;
+  border-radius: 10px;
+  margin: 7px 0;
+  background: #fff;
+  color: #234500;
+}
+button {
+  background: #315d12;
+  color: white;
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 18px;
+  margin: 6px 0;
+  cursor: pointer;
+  font-weight: bold;
+}
+button:disabled {
+  opacity: 0.5;
+}
+.outline {
+  background: white;
+  color: #315d12;
+  border: 1px solid #315d12;
+}
+#submit {
+  width: 100%;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 18px;
+}
+th,
+td {
+  text-align: right;
+  padding: 10px 4px;
+  border-bottom: 1px solid #e5ebdb;
+}
+.paid {
+  color: #246b20;
+}
+.unpaid {
+  color: #9d392a;
+}
+footer {
+  text-align: center;
+  padding: 24px;
+  font-size: 12px;
+}
+.edit {
+  border-top: 1px solid #ddd;
+  padding: 10px 0;
+}
+#msg {
+  font-weight: bold;
+}
+.deadline-panel {background:#fff0c2;color:#503400;border:2px solid #d6a638;border-radius:16px;padding:16px 10px;text-align:center;margin:12px 0 20px;}
+.deadline-label {font-size:22px;font-weight:700;margin:4px 0;}
+.deadline-date {font-family:'Changa',sans-serif;font-size:clamp(19px,4.8vw,26px);font-weight:700;line-height:1.6;}
+.deadline-zone {font-size:19px;font-weight:700;margin-bottom:12px;}
+#timer {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;direction:rtl;}
+.timer-unit {background:#fffaf0;border:1px solid #d6a638;border-radius:10px;padding:8px 2px;}
+.timer-unit b {display:block;font-family:'Changa',sans-serif;font-size:clamp(24px,6vw,36px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.3;}
+.timer-unit span {display:block;font-size:18px;font-weight:700;}
+.timer-ended {grid-column:1/-1;font-size:24px;font-weight:700;}
+
+@media (max-width: 420px) {
+  main {
+    padding: 9px;
+  }
+  section {
+    padding: 12px;
+  }
+  th,
+  td {
+    font-size: 16px;
+  }
+}
+
+#mainlist tbody tr:nth-child(odd), #waiting tbody tr:nth-child(odd), #editlist .edit:nth-child(odd){background:#f0f5e5;}
+#mainlist tbody tr:nth-child(even), #waiting tbody tr:nth-child(even), #editlist .edit:nth-child(even){background:#fff;}
+#mainlist td,#waiting td{border-bottom:1px solid #a9ba92;}
+.booking-status{text-align:center;font-size:22px;font-weight:700;}
+.booking-control{display:inline-block;margin:8px;}
+#editlist .edit{padding:12px;border-bottom:1px solid #a9ba92;}
+
+#gallery-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;direction:rtl;}
+#gallery-track img,#gallery-track video{flex:0 0 100%;width:100%;aspect-ratio:16/9;object-fit:contain;background:#f0f5e5;border-radius:12px;scroll-snap-align:start;}
+.gallery-nav{display:flex;justify-content:space-between;}
+.gallery-nav button{font-size:24px;padding:4px 20px;}
+#gallery-edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;}
+#gallery-edit img,#gallery-edit video{width:100%;aspect-ratio:4/3;object-fit:contain;}
