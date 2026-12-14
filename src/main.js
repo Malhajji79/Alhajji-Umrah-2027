@@ -108,6 +108,7 @@ el('login').onclick = async () => {
     await auth.signInWithRedirect();
   } catch (e) {
     failure(e);
+    alert(e?.response?.data?.error || 'تعذر الاتصال بخدمة الإدارة');
   }
 };
 el('logout').onclick = async () => {
@@ -263,15 +264,15 @@ async function galleryRefresh(){
 }
 el('gallery-prev').onclick=()=>el('gallery-track').scrollBy({left:el('gallery-track').clientWidth,behavior:'smooth'});
 el('gallery-next').onclick=()=>el('gallery-track').scrollBy({left:-el('gallery-track').clientWidth,behavior:'smooth'});
-async function compressPhoto(file:File){
- if(['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20000000)throw Error('اختر صورة JPG أو PNG أو WebP أقل من 20 MB');
+async function compressPhoto(file){
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20000000)throw Error('اختر صورة JPG أو PNG أو WebP أقل من 20 MB');
  const bitmap=await createImageBitmap(file);const scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();return canvas.toDataURL('image/jpeg',0.78).split(',')[1];
 }
 function galleryMedia(item){
  if(item.path.endsWith('.mp4')){const v=document.createElement('video');v.src=item.url;v.controls=true;v.playsInline=true;v.preload='metadata';v.setAttribute('aria-label','فيديو من رحلات العمرة');v.onplay=()=>document.querySelectorAll('video').forEach(other=>{if(other!==v)other.pause();});return v;}
  const img=document.createElement('img');img.src=item.url;img.alt='صورة من رحلات العمرة';img.loading='lazy';return img;
 }
-async function videoData(f:File){
+async function videoData(f){
  if(f.size>3000000)throw Error('الحد الأقصى للفيديو 3 ميجابايت');
  return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(f);});
 }
