@@ -262,8 +262,31 @@ async function galleryRefresh(){
  for(const item of galleryItems){track.append(galleryMedia(item));}
  if(admin) galleryAdmin();
 }
-el('gallery-prev').onclick=()=>el('gallery-track').scrollBy({left:el('gallery-track').clientWidth,behavior:'smooth'});
-el('gallery-next').onclick=()=>el('gallery-track').scrollBy({left:-el('gallery-track').clientWidth,behavior:'smooth'});
+const track=el('gallery-track');
+let lastGalleryAction=0, drag=null, suppressClick=0;
+function galleryIndex(){const rect=track.getBoundingClientRect();return Array.from(track.children).reduce((best,node,i,arr)=>Math.abs(node.getBoundingClientRect().right-rect.right)<Math.abs(arr[best].getBoundingClientRect().right-rect.right)?i:best,0);}
+function galleryStep(delta,manual=true){if(manual)lastGalleryAction=Date.now();const n=track.children.length;if(n<2)return;const target=track.children[(galleryIndex()+delta+n)%n];track.scrollBy({left:target.getBoundingClientRect().right-track.getBoundingClientRect().right,behavior:'smooth'});}
+el('gallery-prev').onclick=()=>galleryStep(-1);
+el('gallery-next').onclick=()=>galleryStep(1);
+track.style.cursor='grab';
+track.addEventListener('dragstart',e=>e.preventDefault());
+track.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||e.target.closest('video'))return;drag={x:e.clientX,left:track.scrollLeft,moved:false};});
+window.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>6)drag.moved=true;if(drag.moved){track.style.scrollSnapType='none';track.scrollLeft=drag.left-dx;lastGalleryAction=Date.now();}});
+window.addEventListener('pointerup',()=>{if(!drag)return;if(drag.moved){suppressClick=Date.now()+400;track.style.scrollSnapType='';galleryStep(0);}drag=null;});
+track.addEventListener('touchstart',()=>{lastGalleryAction=Date.now();},{passive:true});
+track.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>0||e.shiftKey){lastGalleryAction=Date.now();}},{passive:true});
+track.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();galleryStep(e.key==='ArrowLeft'?1:-1);}});
+const viewer=document.createElement('dialog');
+viewer.style.cssText='max-width:96vw;max-height:96vh;width:fit-content;background:#111;color:white;border:0;border-radius:12px;padding:12px;';
+viewer.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px"><button type="button" data-close>إغلاق ×</button><button type="button" data-zoom>تكبير +</button></div><div style="overflow:auto;max-width:90vw;max-height:78vh"><img alt="صورة مكبرة" style="display:block;max-width:90vw;max-height:78vh;object-fit:contain;margin:auto"></div>';
+document.body.append(viewer);
+const big=viewer.querySelector('img');let zoomed=false;
+viewer.querySelector('[data-close]').onclick=()=>viewer.close();
+viewer.querySelector('[data-zoom]').onclick=()=>{zoomed=!zoomed;big.style.maxWidth=zoomed?'none':'90vw';big.style.maxHeight=zoomed?'none':'78vh';big.style.width=zoomed?'180vw':'auto';viewer.querySelector('[data-zoom]').textContent=zoomed?'تصغير −':'تكبير +';};
+viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close();});
+viewer.addEventListener('close',()=>{lastGalleryAction=Date.now();});
+track.addEventListener('click',e=>{if(e.target.tagName!=='IMG'||Date.now()<suppressClick)return;big.src=e.target.src;zoomed=false;big.style.maxWidth='90vw';big.style.maxHeight='78vh';big.style.width='auto';viewer.querySelector('[data-zoom]').textContent='تكبير +';viewer.showModal();});
+setInterval(()=>{if(document.hidden||viewer.open||drag||Date.now()-lastGalleryAction<6000||Array.from(track.querySelectorAll('video')).some(v=>!v.paused&&!v.ended))return;galleryStep(1,false);},4000);
 async function compressPhoto(file){
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20000000)throw Error('اختر صورة JPG أو PNG أو WebP أقل من 20 MB');
  const bitmap=await createImageBitmap(file);const scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();return canvas.toDataURL('image/jpeg',0.78).split(',')[1];
