@@ -66,7 +66,7 @@ el('more').onclick = () => {
   if (el('names').children.length >= 40) return;
   const d = document.createElement('div');
   d.innerHTML =
-    '<input class="person-name" required maxlength="100" placeholder="الاسم الرباعي كما في بطاقة الأحوال"><input class="national-id" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="رقم بطاقة الأحوال (10 أرقام)"><button type="button" class="outline">حذف الحقل</button>';
+    '<input class="person-name" required maxlength="100" placeholder="الاسم الرباعي كما في بطاقة الأحوال"><input class="national-id" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="رقم بطاقة الأحوال (10 أرقام)"><select class="person-gender" required aria-label="الجنس"><option value="">اختر الجنس</option><option value="male">ذكر</option><option value="female">أنثى</option></select><button type="button" class="outline">حذف الحقل</button>';
   d.querySelector('button').onclick = () => {
     d.remove();
     total();
@@ -90,6 +90,7 @@ el('reg').onsubmit = async e => {
         x => x.value
       ),
       nationalIds: Array.from(el('names').querySelectorAll('.national-id')).map(x => x.value),
+      genders: Array.from(el('names').querySelectorAll('.person-gender')).map(x=>x.value),
       phone: input('phone').value,
     });
     msg('تم التسجيل بنجاح');
@@ -141,7 +142,7 @@ async function adminPanel() {
     s.fee +
     '"></label><label><input id="closed" type="checkbox" ' +
     (s.closed ? 'checked' : '') +
-    '> إغلاق التسجيل يدوياً</label><button id="settings">حفظ الإعدادات</button><button id="export" class="outline">تصدير Excel (CSV)</button><h3>إضافة معتمر</h3><input id="aname" placeholder="الاسم الرباعي"><input id="aid" placeholder="رقم بطاقة الأحوال" inputmode="numeric" maxlength="10"><input id="aphone" placeholder="الجوال"><button id="add">إضافة</button><div id="editlist"></div>';
+    '> إغلاق التسجيل يدوياً</label><button id="settings">حفظ الإعدادات</button><button id="export" class="outline">تصدير Excel (CSV)</button><h3>إضافة معتمر</h3><input id="aname" placeholder="الاسم الرباعي"><input id="aid" placeholder="رقم بطاقة الأحوال" inputmode="numeric" maxlength="10"><input id="aphone" placeholder="الجوال"><select id="agender" required aria-label="الجنس"><option value="">اختر الجنس</option><option value="male">ذكر</option><option value="female">أنثى</option></select><button id="add">إضافة</button><div id="editlist"></div>';
   el('settings').onclick = () =>
     manage({
       action: 'settings',
@@ -151,16 +152,17 @@ async function adminPanel() {
   el('add').onclick = () =>
     manage({
       action: 'add',
-      name: input('aname').value,
+      name: input('aname').value, gender: input('agender').value,
       nationalId: input('aid').value,
       phone: input('aphone').value,
       paid: false,
     });
   el('export').onclick = () => {
     const rows = [
-      ['الاسم', 'رقم الهوية', 'الجوال', 'القائمة', 'المبلغ', 'الدفع', 'تم تأكيد الحجز'],
+      ['الاسم', 'الجنس', 'رقم الهوية', 'الجوال', 'القائمة', 'المبلغ', 'الدفع', 'تم تأكيد الحجز'],
       ...s.people.map((p, i) => [
         p.name,
+        p.gender==='male'?'ذكر':p.gender==='female'?'أنثى':'غير محدد',
         p.nationalId || '',
         p.phone,
         i < 35 ? 'أساسية' : 'احتياط',
@@ -197,7 +199,7 @@ async function adminPanel() {
       (p.paid ? 'checked' : '') +
       (i >= 35 ? ' disabled' : '') +
       '> تم الدفع</label><button>حفظ</button><button class="outline">حذف</button>';
-    const ins = d.querySelectorAll('input');
+    const ins = d.querySelectorAll('input'); const gender=document.createElement('select');gender.innerHTML='<option value="">اختر الجنس</option><option value="male">ذكر</option><option value="female">أنثى</option>';gender.value=p.gender||'';gender.required=true;d.insertBefore(gender,d.querySelector('label'));
     const booking = document.createElement('label');
     booking.className = 'booking-control';
     const check = document.createElement('input');
@@ -214,7 +216,7 @@ async function adminPanel() {
       manage({
         action: 'edit',
         id: p.id,
-        name: ins[0].value,
+        name: ins[0].value, gender: gender.value,
         nationalId: ins[1].value,
         phone: ins[2].value,
         paid: ins[3].checked,
