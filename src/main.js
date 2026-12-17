@@ -262,12 +262,13 @@ async function galleryRefresh(){
  el('gallery').hidden=!galleryItems.length;
  const track=el('gallery-track'); track.replaceChildren();
  for(const item of galleryItems){track.append(galleryMedia(item));}
- slideIndex=0; galleryStep(0,false); if(admin) galleryAdmin();
+ slideIndex=0; randomQueue=[]; galleryStep(0,false); if(admin) galleryAdmin();
 }
 const track=el('gallery-track');
 let lastGalleryAction=0, drag=null, suppressClick=0;
 let slideIndex=0;
-function galleryStep(delta,manual=true){if(manual)lastGalleryAction=Date.now();const n=track.children.length;if(!n)return;slideIndex=(slideIndex+delta+n)%n;Array.from(track.children).forEach((node,i)=>{node.style.display=i===slideIndex?'block':'none';if(i!==slideIndex&&node.tagName==='VIDEO')node.pause();});}
+let randomQueue=[];
+function galleryStep(delta,manual=true){if(manual)lastGalleryAction=Date.now();const n=track.children.length;if(!n)return;const previous=slideIndex;if(!manual&&delta!==0&&n>1){randomQueue=randomQueue.filter(i=>i<n&&i!==slideIndex);if(!randomQueue.length){randomQueue=Array.from({length:n},(_,i)=>i).filter(i=>i!==slideIndex);for(let i=randomQueue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[randomQueue[i],randomQueue[j]]=[randomQueue[j],randomQueue[i]];}}slideIndex=randomQueue.pop();}else{slideIndex=(slideIndex+delta+n)%n;}Array.from(track.children).forEach((node,i)=>{node.style.display=i===slideIndex?'block':'none';if(i!==slideIndex&&node.tagName==='VIDEO')node.pause();if(i===slideIndex&&previous!==slideIndex&&!matchMedia('(prefers-reduced-motion: reduce)').matches)node.animate([{opacity:0},{opacity:1}],{duration:850,easing:'ease-in-out'});});}
 el('gallery-prev').onclick=()=>galleryStep(-1);
 el('gallery-next').onclick=()=>galleryStep(1);
 track.style.cursor='grab';track.style.display='block';track.style.overflow='hidden';track.style.touchAction='pan-y';
