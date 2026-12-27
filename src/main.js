@@ -27,9 +27,12 @@ function total() {
         ).length
     );
 }
+let publicSort={key:'position',dir:1};
+function sortHeader(key,label){const active=publicSort.key===key;return '<th aria-sort="'+(active?(publicSort.dir===1?'ascending':'descending'):'none')+'"><button type="button" class="public-sort" data-sort="'+key+'">'+label+' <span aria-hidden="true">'+(active?(publicSort.dir===1?'↑':'↓'):'↕')+'</span></button></th>';}
+function renderPublicMain(people){const rows=people.filter(p=>p.position<config.main).sort((a,b)=>{const k=publicSort.key,x=a[k],y=b[k];if(x==null||x==='')return y==null||y===''?a.position-b.position:1;if(y==null||y==='')return -1;const c=typeof x==='boolean'?Number(x)-Number(y):String(x).localeCompare(String(y),'ar',{numeric:true});return c*publicSort.dir||a.position-b.position;});const root=el('mainlist');root.innerHTML=table(rows,0,true);root.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{const key=b.dataset.sort;publicSort={key,dir:publicSort.key===key?-publicSort.dir:1};renderPublicMain(people);});root.querySelectorAll('.choose-bed').forEach(b=>b.onclick=()=>chooseBed(people.find(p=>p.id===b.dataset.id)));}
 function table(people, offset, main=false) {
   return people.length
-    ? '<table><thead><tr><th>م</th><th>الاسم</th><th>حالة الدفع</th><th>تم تأكيد الحجز</th>'+ (main?'<th>الدور</th><th>الغرفة</th><th>السرير</th>':'')+'</tr></thead><tbody>' +
+    ? '<table><thead><tr>'+(main?sortHeader('position','م'):'<th>م</th>')+'<th>الاسم</th>'+(main?sortHeader('paid','الدفع')+sortHeader('confirmed','تأكيد الحجز')+sortHeader('floor','الدور')+sortHeader('roomNumber','الغرفة')+'<th>السرير</th>':'<th>الدفع</th><th>تأكيد الحجز</th>')+'</tr></thead><tbody>' +
         people
           .map(
             (p, i) =>
@@ -57,7 +60,7 @@ async function refresh() {
   el('wait').textContent = Math.max(0,(s.count??s.people.length)-config.main)+' / '+config.reserve;
   el('status').textContent = s.open ? 'التسجيل مفتوح' : 'التسجيل مغلق';
   el('reg').hidden = !s.open;
-  el('mainlist').innerHTML = table(s.people.filter(p=>p.position<config.main), 0,true);el('mainlist').querySelectorAll('.choose-bed').forEach(b=>b.onclick=()=>chooseBed(s.people.find(p=>p.id===b.dataset.id)));
+  renderPublicMain(s.people);
   el('waiting').innerHTML = table(s.people.filter(p=>p.position>=config.main), config.main);
   total();
 }
