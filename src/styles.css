@@ -234,3 +234,5 @@ footer {
 @media(max-width:500px){#admin #gallery-edit,#admin #gallery-edit[data-size=small]{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#admin .gm-actions{flex-wrap:wrap}}
 
 #mainlist{overflow-x:auto}#mainlist th,#mainlist td{white-space:nowrap}#mainlist .choose-bed{font-size:12px;padding:6px 9px;margin:0}#admin #room-floor{width:145px;min-width:100px;margin:4px}dialog select{height:40px;border:1px solid #b6c6a1;border-radius:8px;padding:5px;font:inherit}dialog label{display:block;margin:8px 0}
+
+#mainlist .public-sort{background:transparent;color:inherit;border:0;padding:3px 0;margin:0;font:inherit;white-space:nowrap;cursor:pointer;min-height:0}#mainlist .public-sort span{font-size:.8em;opacity:.65}#mainlist th[aria-sort=ascending],#mainlist th[aria-sort=descending]{background:#e6eddc}#mainlist .public-sort:focus-visible{outline:2px solid #315d12}
