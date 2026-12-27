@@ -61,6 +61,7 @@ async function refresh() {
   el('waiting').innerHTML = table(s.people.slice(35), 35);
   total();
 }
+const roomFields="<select class=\"room-type\" required aria-label=\"نوع الغرفة\"><option value=\"\">نوع الغرفة</option><option value=\"3\">ثلاثية</option><option value=\"4\">رباعية</option></select><select class=\"room-bed\" required aria-label=\"رقم السرير\"><option value=\"\">رقم السرير</option></select>";function bindRoom(d){d.insertAdjacentHTML('beforeend',roomFields);const t=d.querySelector('.room-type'),b=d.querySelector('.room-bed');t.onchange=()=>{b.innerHTML='<option value="">رقم السرير</option>'+Array.from({length:Number(t.value)},(_,i)=>'<option>'+ (i+1)+'</option>').join('');};}bindRoom(el('names').firstElementChild);
 el('names').addEventListener('input', total);
 el('more').onclick = () => {
   if (el('names').children.length >= 40) return;
@@ -71,7 +72,7 @@ el('more').onclick = () => {
     d.remove();
     total();
   };
-  el('names').append(d);
+  bindRoom(d);el('names').append(d);
 };
 function failure(e) {
   msg(
@@ -85,7 +86,8 @@ el('reg').onsubmit = async e => {
   const b = el('submit');
   b.disabled = true;
   try {
-    await api.post('/api/register', {
+    const codes=Array.from(el('names').children,()=>crypto.randomUUID().replaceAll('-','')); const registeredNames=Array.from(el('names').querySelectorAll('.person-name'),x=>x.value);
+    await api.post('/api/register', { roomTypes:Array.from(el('names').querySelectorAll('.room-type'),x=>Number(x.value)),beds:Array.from(el('names').querySelectorAll('.room-bed'),x=>Number(x.value)),codes,
       names: Array.from(el('names').querySelectorAll('.person-name')).map(
         x => x.value
       ),
@@ -93,7 +95,7 @@ el('reg').onsubmit = async e => {
       genders: Array.from(el('names').querySelectorAll('.person-gender')).map(x=>x.value),
       phone: input('phone').value,
     });
-    msg('تم التسجيل بنجاح');
+    msg('تم التسجيل بنجاح');showCodes(registeredNames.map((name,i)=>({name,code:codes[i]})));
     (el('reg')).reset();
     while (el('names').children.length > 1)
       el('names').lastElementChild.remove();
@@ -113,121 +115,27 @@ el('login').onclick = async () => {
   }
 };
 el('logout').onclick = async () => {
-  await auth.signOut();
+  if(dirty&&!confirm('توجد تغييرات غير محفوظة. خروج؟'))return;dirty=false;await auth.signOut();
   location.reload();
 };
-async function manage(payload) {
-  try {
-    await api.post('/api/admin', payload);
-    await refresh();
-    await adminPanel();
-    msg('تم الحفظ');
-  } catch (e) {
-    failure(e);
-  }
-}
-async function adminPanel() {
-  const { data: s } = await api.get('/api/admin');
-  admin = true;
-  el('admin').hidden = false;
-  el('login').hidden = true;
-  el('logout').hidden = false;
-  const paid = s.people.slice(0, 35).filter((p) => p.paid).length;
-  el('admin').innerHTML =
-    '<h2>لوحة الإدارة</h2><p>المحصل: ' +
-    money(paid * s.fee) +
-    ' | المتبقي: ' +
-    money((Math.min(35, s.people.length) - paid) * s.fee) +
-    '</p><label>رسوم الفرد<input id="newfee" type="number" min="0" value="' +
-    s.fee +
-    '"></label><label><input id="closed" type="checkbox" ' +
-    (s.closed ? 'checked' : '') +
-    '> إغلاق التسجيل يدوياً</label><button id="settings">حفظ الإعدادات</button><button id="export" class="outline">تصدير Excel (CSV)</button><h3>إضافة معتمر</h3><input id="aname" placeholder="الاسم الرباعي"><input id="aid" placeholder="رقم بطاقة الأحوال" inputmode="numeric" maxlength="10"><input id="aphone" placeholder="الجوال"><select id="agender" required aria-label="الجنس"><option value="">اختر الجنس</option><option value="male">ذكر</option><option value="female">أنثى</option></select><button id="add">إضافة</button><div id="editlist"></div>';
-  el('settings').onclick = () =>
-    manage({
-      action: 'settings',
-      fee: Number(input('newfee').value),
-      closed: input('closed').checked,
-    });
-  el('add').onclick = () =>
-    manage({
-      action: 'add',
-      name: input('aname').value, gender: input('agender').value,
-      nationalId: input('aid').value,
-      phone: input('aphone').value,
-      paid: false,
-    });
-  el('export').onclick = () => {
-    const rows = [
-      ['الاسم', 'الجنس', 'رقم الهوية', 'الجوال', 'القائمة', 'المبلغ', 'الدفع', 'تم تأكيد الحجز'],
-      ...s.people.map((p, i) => [
-        p.name,
-        p.gender==='male'?'ذكر':p.gender==='female'?'أنثى':'غير محدد',
-        p.nationalId || '',
-        p.phone,
-        i < 35 ? 'أساسية' : 'احتياط',
-        s.fee,
-        p.paid ? 'مسدد' : 'غير مسدد',
-        p.confirmed ? 'نعم' : 'لا',
-      ]),
-    ];
-    const csv = rows
-      .map(r =>
-        r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(',')
-      )
-      .join('\r\n');
-    const url = URL.createObjectURL(
-      new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })
-    );
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'umrah.csv';
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-  s.people.forEach((p, i) => {
-    const d = document.createElement('div');
-    d.className = 'edit';
-    d.innerHTML =
-      '<input aria-label="الاسم" value="' +
-      esc(p.name) +
-      '"><input aria-label="رقم بطاقة الأحوال" inputmode="numeric" maxlength="10" value="' +
-      esc(p.nationalId || '') +
-      '"><input aria-label="الجوال" value="' +
-      esc(p.phone) +
-      '"><label><input type="checkbox" ' +
-      (p.paid ? 'checked' : '') +
-      (i >= 35 ? ' disabled' : '') +
-      '> تم الدفع</label><button>حفظ</button><button class="outline">حذف</button>';
-    const ins = d.querySelectorAll('input'); const gender=document.createElement('select');gender.innerHTML='<option value="">اختر الجنس</option><option value="male">ذكر</option><option value="female">أنثى</option>';gender.value=p.gender||'';gender.required=true;d.insertBefore(gender,d.querySelector('label'));
-    const booking = document.createElement('label');
-    booking.className = 'booking-control';
-    const check = document.createElement('input');
-    check.type = 'checkbox'; check.checked = !!p.confirmed;
-    check.onchange = async () => { check.disabled = true; try { await api.post('/api/admin', {action:'confirm', id:p.id, confirmed:check.checked}); await refresh(); msg('تم حفظ حالة الحجز'); } catch(e) {check.checked = !check.checked; failure(e);} finally {check.disabled=false;} };
-    booking.append(check, ' تم تأكيد الحجز');
-    d.append(booking, document.createTextNode(' | المبلغ: ' + money(s.fee)));
-    const buttons = d.querySelectorAll('button');
-    const actions = document.createElement('div');
-    actions.style.cssText = 'display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;';
-    actions.append(...Array.from(buttons));
-    d.append(actions);
-    buttons[0].onclick = () =>
-      manage({
-        action: 'edit',
-        id: p.id,
-        name: ins[0].value, gender: gender.value,
-        nationalId: ins[1].value,
-        phone: ins[2].value,
-        paid: ins[3].checked,
-      });
-    buttons[1].onclick = () => {
-      if (confirm('حذف المعتمر؟')) manage({ action: 'delete', id: p.id });
-    };
-    el('editlist').append(d);
-  });
-  await galleryRefresh();
-}
+let draft=null,dirty=false,saving=false;
+const genderOptions='<option value="">غير محدد</option><option value="male">ذكر</option><option value="female">أنثى</option>';
+const typeOptions='<option value="">غير محدد</option><option value="3">ثلاثية</option><option value="4">رباعية</option>';
+function showCodes(rows){const d=document.createElement('dialog');d.innerHTML='<h3>رموز الاستعلام الخاصة — احتفظ بها</h3>'+rows.map(p=>'<p>'+esc(p.name)+'<br><code style="overflow-wrap:anywhere">'+esc(p.code)+'</code></p>').join('')+'<button>إغلاق</button>';d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal();}
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+function changed(){dirty=true;el('save-status').textContent='تغييرات غير محفوظة';el('save-all').disabled=false;}
+function moveRow(from,to){if(from===to||to<0||to>=draft.people.length)return;draft.people.splice(to,0,draft.people.splice(from,1)[0]);changed();renderRows();}
+function renderRows(){const root=el('editlist');root.replaceChildren();const t=document.createElement('table');t.innerHTML='<thead><tr>'+['الترتيب','الاسم','الهوية','الجوال','الجنس','الغرفة المطلوبة','السرير المطلوب','الغرفة المخصصة','السرير','الدفع','التأكيد','رمز الاستعلام','حذف'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody></tbody>';root.append(t);let source=-1;
+draft.people.forEach((p,i)=>{const tr=t.tBodies[0].insertRow();tr.style.background=i<35?'#f0f7eb':'#fff0d0';function cell(){return tr.insertCell();}const order=cell();order.textContent=(i+1)+' '+(i<35?'أساسي':'احتياط');const handle=document.createElement('button');handle.textContent='↕';handle.draggable=true;handle.style.touchAction='none';handle.ondragstart=e=>{source=i;e.dataTransfer.setData('text/plain',String(i));};handle.onpointerdown=e=>{if(e.pointerType==='mouse')return;handle.setPointerCapture(e.pointerId);};handle.onpointerup=e=>{if(e.pointerType==='mouse')return;const row=document.elementFromPoint(e.clientX,e.clientY)?.closest('tr');if(row&&row.parentElement===t.tBodies[0])moveRow(i,row.sectionRowIndex);};order.append(handle);for(const [delta,label] of [[-1,'↑'],[1,'↓']]){const q=document.createElement('button');q.textContent=label;q.disabled=i+delta<0||i+delta>=draft.people.length;q.onclick=()=>moveRow(i,i+delta);order.append(q);}tr.ondragover=e=>e.preventDefault();tr.ondrop=e=>{e.preventDefault();if(source>=0)moveRow(source,i);source=-1;};
+function field(key,opts=null,convert=v=>v){const x=document.createElement(opts===null?'input':'select');if(opts!==null)x.innerHTML=opts;x.value=p[key]??'';x.setAttribute('aria-label',key);x.style.minWidth=key==='name'?'190px':'100px';x.oninput=()=>{p[key]=convert(x.value);changed();};cell().append(x);return x;}
+field('name');field('nationalId');field('phone');const g=field('gender',genderOptions);g.onchange=()=>{p.roomNumber=null;p.bed=null;renderRows();};const pref=field('preferenceType',typeOptions,v=>Number(v)||null);pref.onchange=()=>{p.preferenceBed=null;renderRows();};const bedOpts=n=>'<option value="">—</option>'+Array.from({length:n||0},(_,j)=>'<option>'+ (j+1)+'</option>').join('');field('preferenceBed',bedOpts(p.preferenceType),v=>Number(v)||null);
+const room=field('roomNumber','<option value="">غير مخصص</option>'+draft.rooms.filter(r=>r.gender===p.gender).map(r=>'<option value="'+esc(r.number)+'">'+esc(r.number)+' ('+r.type+')</option>').join(''),v=>v||null);room.onchange=()=>{p.bed=null;renderRows();};field('bed',bedOpts(draft.rooms.find(r=>r.number===p.roomNumber)?.type),v=>Number(v)||null);
+for(const k of ['paid','confirmed']){const x=document.createElement('input');x.type='checkbox';x.checked=!!p[k];x.onchange=()=>{p[k]=x.checked;changed();};cell().append(x);}
+const code=document.createElement('button');code.textContent='إصدار رمز';code.onclick=()=>{if(!confirm('إصدار رمز خاص لهذا المعتمر؟'))return;p.lookupCode=crypto.randomUUID().replaceAll('-','');changed();code.textContent='رمز جاهز للحفظ';};cell().append(code);const del=document.createElement('button');del.textContent='حذف';del.onclick=()=>{if(confirm('حذف المعتمر عند الحفظ؟')){draft.people.splice(i,1);changed();renderRows();}};cell().append(del);});renderRooms();}
+function renderRooms(){const root=el('room-list');root.replaceChildren();for(const r of draft.rooms){const d=document.createElement('div');d.style.cssText='border:1px solid #b7c8a8;border-radius:10px;padding:8px;margin:8px 0';d.innerHTML='<b>غرفة '+esc(r.number)+' — '+r.type+' أسرّة — '+(r.gender==='male'?'رجال':'نساء')+'</b><p>'+Array.from({length:r.type},(_,i)=>'سرير '+(i+1)+': '+esc(draft.people.find(p=>p.roomNumber===r.number&&p.bed===i+1)?.name||'شاغر')).join(' | ')+'</p><button>حذف الغرفة</button>';d.querySelector('button').onclick=()=>{if(draft.people.some(p=>p.roomNumber===r.number)){alert('انقل المعتمرين أولاً');return;}draft.rooms=draft.rooms.filter(x=>x!==r);changed();renderRows();};root.append(d);}}
+async function adminPanel(){const {data:s}=await api.get('/api/admin');draft=structuredClone(s);draft.rooms??=[];draft.people.forEach(p=>p.confirmed=!!p.confirmed);dirty=false;admin=true;el('admin').hidden=false;el('login').hidden=true;el('logout').hidden=false;el('admin').innerHTML='<h2>لوحة الإدارة</h2><label>رسوم الفرد<input id="newfee" type="number" min="0"></label><label><input id="closed" type="checkbox"> إغلاق التسجيل</label><button id="add-person">إضافة معتمر</button><button id="export">تصدير CSV</button><h3>المعتمرون — اسحب المقبض ↕ لتغيير الترتيب</h3><div id="editlist" style="overflow:auto"></div><h3>توزيع الغرف</h3><input id="room-number" placeholder="رقم الغرفة"><select id="room-kind"><option value="3">ثلاثية</option><option value="4">رباعية</option></select><select id="room-gender"><option value="male">رجال</option><option value="female">نساء</option></select><button id="add-room">إضافة غرفة</button><div id="room-list"></div><div style="position:sticky;bottom:0;background:#fff8df;border:1px solid #bba75c;padding:12px;z-index:10"><p id="save-status" role="status">لا توجد تغييرات</p><button id="save-all" disabled>حفظ جميع التغييرات</button><button id="cancel-all" class="outline">إلغاء التغييرات</button></div>';
+el('newfee').value=draft.fee;el('closed').checked=draft.closed;el('newfee').oninput=()=>{draft.fee=Number(el('newfee').value);changed();};el('closed').onchange=()=>{draft.closed=el('closed').checked;changed();};el('add-person').onclick=()=>{if(draft.people.length>=40)return alert('القائمة ممتلئة');draft.people.push({id:'new-'+crypto.randomUUID(),name:'',phone:'',nationalId:'',gender:'',paid:false,confirmed:false});changed();renderRows();};el('add-room').onclick=()=>{const number=el('room-number').value.trim();if(!number||draft.rooms.some(r=>r.number===number))return alert('رقم الغرفة مطلوب وغير مكرر');draft.rooms.push({number,type:Number(el('room-kind').value),gender:el('room-gender').value});changed();renderRows();};el('cancel-all').onclick=()=>{if(!dirty||confirm('إلغاء جميع التغييرات؟'))adminPanel().catch(failure);};el('save-all').onclick=async()=>{if(saving)return;saving=true;const panel=el('admin');panel.inert=true;try{const codes=draft.people.filter(p=>p.lookupCode).map(p=>({name:p.name,code:p.lookupCode}));await api.post('/api/batch',draft);dirty=false;await adminPanel();await refresh();el('save-status').textContent='تم حفظ جميع التغييرات';if(codes.length)showCodes(codes);}catch(e){el('save-status').textContent=e?.response?.data?.error||'تعذر الحفظ؛ التغييرات محفوظة مؤقتاً';}finally{panel.inert=false;saving=false;}};el('export').onclick=()=>{const rows=[['الاسم','الجنس','الهوية','الجوال','القائمة','الدفع','التأكيد','نوع الغرفة المطلوبة','السرير المطلوب','رقم الغرفة','السرير'],...draft.people.map((p,i)=>[p.name,p.gender,p.nationalId,p.phone,i<35?'أساسية':'احتياط',p.paid,p.confirmed,p.preferenceType,p.preferenceBed,p.roomNumber,p.bed])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n');const u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='umrah.csv';a.click();URL.revokeObjectURL(u);};renderRows();await galleryRefresh().catch(()=>{});}
+const lookup=document.createElement('section');lookup.innerHTML='<h2>الاستعلام عن الغرفة</h2><input id="lookup-code" placeholder="رمز الحجز الخاص" autocomplete="off"><button id="lookup-btn">استعلام</button><p id="lookup-result" role="status"></p>';el('waiting').closest('section').after(lookup);el('lookup-btn').onclick=async()=>{try{const {data:p}=await api.post('/api/lookup',{code:el('lookup-code').value.trim()});el('lookup-result').textContent=p.name+' — '+(p.roomNumber?'غرفة '+p.roomNumber+' ('+p.roomType+' أسرّة)، سرير '+p.bed:'لم يتم تخصيص الغرفة بعد');}catch(e){el('lookup-result').textContent=e?.response?.data?.error||'تعذر الاستعلام';}};
 function tick() {
   const t = Math.max(0, Math.ceil((Date.parse('2026-12-21T23:59:59+03:00') - Date.now()) / 1000));
   const units = [[Math.floor(t / 86400), 'يوم'], [Math.floor(t / 3600) % 24, 'ساعة'], [Math.floor(t / 60) % 60, 'دقيقة'], [t % 60, 'ثانية']];
