@@ -176,3 +176,38 @@ footer {
 .gallery-nav button{font-size:24px;padding:4px 20px;}
 #gallery-edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;}
 #gallery-edit img,#gallery-edit video{width:100%;aspect-ratio:4/3;object-fit:contain;}
+
+/* V12: responsive administration, consistent control sizing */
+@media(min-width:1000px){
+ main:has(#admin:not([hidden])){max-width:none;width:100%;padding:16px 24px;}
+ main:has(#admin:not([hidden]))>section:not(:has(#admin)),main:has(#admin:not([hidden]))>header{max-width:850px;margin-inline:auto;}
+ main:has(#admin:not([hidden]))>section:has(#admin){width:100%;padding:18px;}
+}
+#admin{min-width:0;--control-height:38px;}
+#admin input:not([type=checkbox]),#admin select,#admin button{
+ height:var(--control-height);min-height:var(--control-height);box-sizing:border-box;
+ border:1px solid #b6c6a1;border-radius:8px;padding:0 10px;margin:0;
+ font-family:'Zain',Tahoma,Arial,sans-serif;font-size:16px;line-height:normal;vertical-align:middle;
+}
+#admin input:not([type=checkbox]),#admin select{background:#fff;color:#234500;}
+#admin button{border-color:#315d12;white-space:nowrap;}
+#admin input[type=checkbox]{width:19px;height:19px;vertical-align:middle;accent-color:#315d12;margin:0 5px;}
+#admin [data-tab]{margin-top:12px;}
+#admin [data-tab] > input:not([type=checkbox]),#admin [data-tab] > select,#admin [data-tab] > button{width:auto;min-width:115px;margin:4px;}
+#admin [data-tab] > label{display:inline-flex;align-items:center;gap:8px;margin:4px;flex-wrap:wrap;}
+#admin [data-tab] > label input:not([type=checkbox]){width:auto;min-width:125px;}
+#admin #editlist{overflow-x:auto;max-width:100%;margin-top:10px;}
+#admin #editlist table{width:100%;min-width:1320px;border-collapse:separate;border-spacing:0;table-layout:auto;font-size:15px;}
+#admin #editlist th,#admin #editlist td{padding:6px 4px;vertical-align:middle;white-space:nowrap;text-align:center;border-bottom:1px solid #b6c6a1;}
+#admin #editlist th{font-size:12px;background:#e5edd9;}
+#admin #editlist input:not([type=checkbox]),#admin #editlist select{width:100%;min-width:0!important;margin:0;padding-inline:5px;font-size:15px;}
+#admin #editlist td:nth-child(2){min-width:180px;}
+#admin #editlist td:nth-child(3),#admin #editlist td:nth-child(4){min-width:104px;}
+#admin #editlist td:nth-child(5),#admin #editlist td:nth-child(6),#admin #editlist td:nth-child(8),#admin #editlist td:nth-child(11){min-width:85px;}
+#admin #editlist td:nth-child(7),#admin #editlist td:nth-child(9){min-width:60px;}
+#admin #editlist td:first-child{min-width:125px;white-space:nowrap;}
+#admin #editlist td:first-child button{width:25px;min-width:25px;height:27px;min-height:27px;padding:0;margin-inline:2px;font-size:14px;border-radius:5px;}
+#admin #editlist td button{padding-inline:7px;font-size:14px;}
+#admin #room-number,#admin #room-kind,#admin #room-gender,#admin #add-room{width:145px;min-width:145px;margin:4px;}
+#admin #save-all,#admin #cancel-all{margin:4px;}
+@media(max-width:700px){#admin [data-tab]>input:not([type=checkbox]),#admin [data-tab]>select{max-width:100%;}#admin #editlist table{min-width:1320px;}#admin #room-number,#admin #room-kind,#admin #room-gender,#admin #add-room{width:calc(50% - 12px);min-width:0;}}
