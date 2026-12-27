@@ -25,7 +25,7 @@
         <section>
           <h2 id="status">التسجيل</h2>
           <div class="deadline-panel"><div style="display:flex;align-items:center;gap:12px;direction:rtl;"><img src="./resources/logo.webp?v=4" alt="شعار مجلس عائلة الحاجي" style="display:block;width:clamp(80px,23vw,145px);height:auto;object-fit:contain;mix-blend-mode:multiply;background:transparent;"><div style="flex:1;min-width:0;"><p class="deadline-label">آخر موعد للتسجيل</p><p class="deadline-date">٢١ ديسمبر ٢٠٢٦ • ١١:٥٩ مساءً</p><p class="deadline-zone">بتوقيت السعودية</p></div></div><p class="deadline-label">الوقت المتبقي</p><div id="timer" role="timer"></div></div>
-          <form id="reg">
+          <div id="announcement-banner" hidden><img alt="إعلان الرحلة" style="width:100%;height:auto;border-radius:12px;margin:12px 0"></div><form id="reg">
             <div id="names">
               <div class="person"><input class="person-name" required placeholder="الاسم الرباعي كما في بطاقة الأحوال" maxlength="100" /><input class="national-id" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="رقم بطاقة الأحوال (10 أرقام)" /><select class="person-gender" required aria-label="الجنس"><option value="">اختر الجنس</option><option value="male">ذكر</option><option value="female">أنثى</option></select></div>
             </div>
@@ -51,6 +51,6 @@
         <footer>جميع الحقوق محفوظة لمجلس عائلة الحاجي © 2026</footer>
       </main>
     </div>
-    <script type="module" src="./src/main.js?v=19.1"></script>
+    <script type="module" src="./src/main.js?v=19.2"></script>
   </body>
 </html>
